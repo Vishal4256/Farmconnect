@@ -1,37 +1,83 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { authAPI } from '../services/api';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { authAPI, tokenStorage } from '../services/api';
 import toast from 'react-hot-toast';
 
 const AuthContext = createContext();
 
+export const getDashboardPathByRole = (role) => {
+  if (role === 'farmer') return '/farmer/dashboard';
+  if (role === 'admin') return '/admin/dashboard';
+  if (role === 'consumer') return '/consumer/dashboard';
+  return '/';
+};
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
-  const [token, setToken] = useState(localStorage.getItem('access_token'));
+  const [token, setToken] = useState(() => tokenStorage.get('access_token'));
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const savedUser = localStorage.getItem('user');
-    const savedToken = localStorage.getItem('access_token');
-    if (savedToken && savedUser) {
-      try {
-        setUser(JSON.parse(savedUser));
-        setToken(savedToken);
-      } catch (e) {
-        localStorage.clear();
-      }
+  const fetchCurrentUser = useCallback(async () => {
+    const accessToken = tokenStorage.get('access_token');
+    if (!accessToken) {
+      setUser(null);
+      setToken(null);
+      return null;
     }
-    setLoading(false);
+
+    try {
+      const res = await authAPI.me();
+      const verifiedUser = res.data?.user;
+      if (!verifiedUser || verifiedUser.status === 'suspended') {
+        tokenStorage.clear();
+        setUser(null);
+        setToken(null);
+        return null;
+      }
+
+      tokenStorage.updateUser(verifiedUser);
+      setUser(verifiedUser);
+      setToken(tokenStorage.get('access_token'));
+      return verifiedUser;
+    } catch (err) {
+      tokenStorage.clear();
+      setUser(null);
+      setToken(null);
+      return null;
+    }
   }, []);
 
-  const login = async (email, password) => {
+  useEffect(() => {
+    let active = true;
+
+    const initializeAuth = async () => {
+      const accessToken = tokenStorage.get('access_token');
+      if (!accessToken) {
+        if (active) {
+          setUser(null);
+          setToken(null);
+          setLoading(false);
+        }
+        return;
+      }
+
+      await fetchCurrentUser();
+      if (active) {
+        setLoading(false);
+      }
+    };
+
+    initializeAuth();
+    return () => {
+      active = false;
+    };
+  }, [fetchCurrentUser]);
+
+  const login = async (email, password, rememberMe = false) => {
     try {
-      const res = await authAPI.login({ email, password });
+      const res = await authAPI.login({ email, password, remember_me: rememberMe });
       const { tokens, user: userData } = res.data;
-      
-      localStorage.setItem('access_token', tokens.access);
-      localStorage.setItem('refresh_token', tokens.refresh);
-      localStorage.setItem('user', JSON.stringify(userData));
-      
+
+      tokenStorage.setSession(tokens, userData, rememberMe);
       setUser(userData);
       setToken(tokens.access);
       toast.success(`Welcome back, ${userData.name}!`);
@@ -47,11 +93,8 @@ export const AuthProvider = ({ children }) => {
     try {
       const res = await authAPI.register(userData);
       const { tokens, user: newUser } = res.data;
-      
-      localStorage.setItem('access_token', tokens.access);
-      localStorage.setItem('refresh_token', tokens.refresh);
-      localStorage.setItem('user', JSON.stringify(newUser));
-      
+
+      tokenStorage.setSession(tokens, newUser, true);
       setUser(newUser);
       setToken(tokens.access);
       toast.success('Registration successful! Welcome to FarmConnect.');
@@ -63,43 +106,38 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const logout = () => {
-    localStorage.removeItem('access_token');
-    localStorage.removeItem('refresh_token');
-    localStorage.removeItem('user');
-    setUser(null);
-    setToken(null);
-    toast.success('Logged out successfully.');
-  };
-
-  const demoLogin = async (role) => {
-    const creds = {
-      farmer: { email: 'ramesh@farmconnect.org', password: 'farmer123' },
-      consumer: { email: 'priya@gmail.com', password: 'consumer123' },
-      admin: { email: 'admin@farmconnect.org', password: 'admin123' },
-    };
-    const c = creds[role] || creds.consumer;
-    return await login(c.email, c.password);
+  const logout = async () => {
+    const refreshToken = tokenStorage.get('refresh_token');
+    try {
+      await authAPI.logout(refreshToken);
+    } catch (err) {
+      // Clear local session even if server request fails
+    } finally {
+      tokenStorage.clear();
+      setUser(null);
+      setToken(null);
+      toast.success('Logged out successfully.');
+    }
   };
 
   const updateUser = (updatedData) => {
     const merged = { ...user, ...updatedData };
     setUser(merged);
-    localStorage.setItem('user', JSON.stringify(merged));
+    tokenStorage.updateUser(merged);
   };
 
   return (
     <AuthContext.Provider
       value={{
         user,
-        role: user?.role,
+        role: user?.role || null,
         token,
         isAuthenticated: !!token && !!user,
         loading,
         login,
         register,
         logout,
-        demoLogin,
+        fetchCurrentUser,
         updateUser,
       }}
     >

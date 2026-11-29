@@ -50,6 +50,13 @@ export default function ConsumerDashboard() {
   const [activeTab, setActiveTab] = useState(
     initialTab === 'orders' ? 'history' : initialTab
   );
+
+  useEffect(() => {
+    const tabParam = searchParams.get('tab');
+    if (tabParam) {
+      setActiveTab(tabParam === 'orders' ? 'history' : tabParam);
+    }
+  }, [searchParams]);
   const [dashboardData, setDashboardData] = useState(null);
   const [orders, setOrders] = useState([]);
   const [wishlist, setWishlist] = useState([]);

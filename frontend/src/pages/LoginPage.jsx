@@ -1,15 +1,16 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Sprout, Lock, Mail, ArrowRight, Eye, EyeOff, UserCheck } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import { Sprout, Lock, Mail, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { useAuth, getDashboardPathByRole } from '../context/AuthContext';
 import { Button, Card, Input } from '../components/ui';
 
 export default function LoginPage() {
-  const { login, demoLogin } = useAuth();
+  const { login } = useAuth();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [loading, setLoading] = useState(false);
@@ -17,32 +18,25 @@ export default function LoginPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg('');
-    if (!email.trim() || !password) {
-      setErrorMsg('Please enter both your email address and password.');
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setErrorMsg('Please enter a valid email address.');
+      return;
+    }
+    if (!password) {
+      setErrorMsg('Please enter your password.');
       return;
     }
 
     setLoading(true);
-    const res = await login(email.trim(), password);
+    const res = await login(trimmedEmail, password, rememberMe);
     setLoading(false);
+
     if (res.success) {
-      if (res.user.role === 'farmer') navigate('/farmer/dashboard');
-      else if (res.user.role === 'admin') navigate('/admin/dashboard');
-      else navigate('/marketplace');
+      navigate(getDashboardPathByRole(res.user.role), { replace: true });
     } else {
       setErrorMsg(res.error || 'Invalid email or password.');
-    }
-  };
-
-  const handleDemoClick = async (role) => {
-    setErrorMsg('');
-    setLoading(true);
-    const res = await demoLogin(role);
-    setLoading(false);
-    if (res.success) {
-      if (role === 'farmer') navigate('/farmer/dashboard');
-      else if (role === 'admin') navigate('/admin/dashboard');
-      else navigate('/marketplace');
     }
   };
 
@@ -59,42 +53,8 @@ export default function LoginPage() {
               Sign In to FarmConnect
             </h1>
             <p className="text-xs text-[#64748B]">
-              Access your farmer, buyer, or platform governance account
+              Enter your registered email and password to access your account
             </p>
-          </div>
-
-          {/* 1-Click Evaluator Demo Box */}
-          <div className="p-3.5 bg-[#F8FAF9] rounded-xl border border-[#E5E7EB] space-y-2.5">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#176B45] flex items-center gap-1.5">
-              <UserCheck className="w-3.5 h-3.5" />
-              <span>1-Click Evaluator Demo Access</span>
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                disabled={loading}
-                onClick={() => handleDemoClick('farmer')}
-                className="py-2 px-2 rounded-lg bg-white text-[#1F2937] text-xs font-semibold border border-[#E5E7EB] hover:border-[#176B45] hover:text-[#176B45] transition-colors cursor-pointer"
-              >
-                Farmer
-              </button>
-              <button
-                type="button"
-                disabled={loading}
-                onClick={() => handleDemoClick('consumer')}
-                className="py-2 px-2 rounded-lg bg-white text-[#1F2937] text-xs font-semibold border border-[#E5E7EB] hover:border-[#176B45] hover:text-[#176B45] transition-colors cursor-pointer"
-              >
-                Buyer
-              </button>
-              <button
-                type="button"
-                disabled={loading}
-                onClick={() => handleDemoClick('admin')}
-                className="py-2 px-2 rounded-lg bg-white text-[#1F2937] text-xs font-semibold border border-[#E5E7EB] hover:border-[#176B45] hover:text-[#176B45] transition-colors cursor-pointer"
-              >
-                Admin
-              </button>
-            </div>
           </div>
 
           {errorMsg && (
@@ -104,13 +64,13 @@ export default function LoginPage() {
           )}
 
           {/* Login Form */}
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <Input
               label="Email Address"
               type="email"
               required
               icon={Mail}
-              placeholder="name@example.com"
+              placeholder="Enter your email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
@@ -135,6 +95,16 @@ export default function LoginPage() {
               }
             />
 
+            <label className="flex items-center gap-2 text-xs text-[#64748B] cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+                className="w-4 h-4 rounded border-[#CBD5E1] text-[#176B45] focus:ring-[#176B45]"
+              />
+              <span>Remember me on this device</span>
+            </label>
+
             <Button type="submit" size="lg" loading={loading} className="w-full">
               <span>{loading ? 'Signing In...' : 'Sign In'}</span>
               <ArrowRight className="w-4 h-4" />
@@ -144,7 +114,7 @@ export default function LoginPage() {
           <div className="text-center text-xs text-[#64748B] pt-4 border-t border-[#F0F2F0]">
             Don&apos;t have an account yet?{' '}
             <Link to="/register" className="font-semibold text-[#176B45] hover:underline">
-              Create an Account
+              Create Account
             </Link>
           </div>
         </Card>

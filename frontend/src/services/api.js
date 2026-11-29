@@ -2,6 +2,41 @@ import axios from 'axios';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api';
 
+export const tokenStorage = {
+  get(key) {
+    return localStorage.getItem(key) || sessionStorage.getItem(key);
+  },
+  setSession(tokens, user, rememberMe = false) {
+    this.clear();
+    const target = rememberMe ? localStorage : sessionStorage;
+    target.setItem('access_token', tokens.access);
+    if (tokens.refresh) {
+      target.setItem('refresh_token', tokens.refresh);
+    }
+    if (user) {
+      target.setItem('user', JSON.stringify(user));
+    }
+    target.setItem('remember_me', rememberMe ? 'true' : 'false');
+  },
+  updateTokens(tokens) {
+    const useLocal = localStorage.getItem('access_token') !== null || localStorage.getItem('refresh_token') !== null;
+    const target = useLocal ? localStorage : sessionStorage;
+    if (tokens.access) target.setItem('access_token', tokens.access);
+    if (tokens.refresh) target.setItem('refresh_token', tokens.refresh);
+  },
+  updateUser(user) {
+    const useLocal = localStorage.getItem('access_token') !== null || localStorage.getItem('user') !== null;
+    const target = useLocal ? localStorage : sessionStorage;
+    target.setItem('user', JSON.stringify(user));
+  },
+  clear() {
+    ['access_token', 'refresh_token', 'user', 'remember_me'].forEach((k) => {
+      localStorage.removeItem(k);
+      sessionStorage.removeItem(k);
+    });
+  },
+};
+
 const api = axios.create({
   baseURL: API_BASE,
   headers: {
@@ -13,7 +48,7 @@ const api = axios.create({
 // Request interceptor to attach JWT token
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('access_token');
+    const token = tokenStorage.get('access_token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -22,27 +57,34 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response interceptor for handling 401
+// Response interceptor for handling 401 and token refresh
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
-    const originalRequest = error.config;
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    const originalRequest = error.config || {};
+    const url = originalRequest.url || '';
+    const isAuthEndpoint =
+      url.includes('/auth/login/') ||
+      url.includes('/auth/register/') ||
+      url.includes('/auth/refresh/') ||
+      url.includes('/auth/logout/');
+
+    if (error.response?.status === 401 && !originalRequest._retry && !isAuthEndpoint) {
       originalRequest._retry = true;
-      const refreshToken = localStorage.getItem('refresh_token');
+      const refreshToken = tokenStorage.get('refresh_token');
       if (refreshToken) {
         try {
           const res = await axios.post(`${API_BASE}/auth/refresh/`, { refresh: refreshToken });
           if (res.data?.tokens?.access) {
-            localStorage.setItem('access_token', res.data.tokens.access);
+            tokenStorage.updateTokens(res.data.tokens);
             originalRequest.headers.Authorization = `Bearer ${res.data.tokens.access}`;
             return api(originalRequest);
           }
         } catch (refreshErr) {
-          localStorage.removeItem('access_token');
-          localStorage.removeItem('refresh_token');
-          localStorage.removeItem('user');
+          tokenStorage.clear();
         }
+      } else {
+        tokenStorage.clear();
       }
     }
     return Promise.reject(error);
@@ -52,6 +94,8 @@ api.interceptors.response.use(
 export const authAPI = {
   login: (credentials) => api.post('/auth/login/', credentials),
   register: (userData) => api.post('/auth/register/', userData),
+  logout: (refresh) => api.post('/auth/logout/', { refresh }),
+  me: () => api.get('/auth/me/'),
   getProfile: () => api.get('/auth/profile/'),
   updateProfile: (data) => api.put('/auth/profile/', data),
 };

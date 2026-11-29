@@ -128,9 +128,9 @@ export default function DashboardLayout({
     setMobileOpen(false);
   };
 
-  const handleSignOut = () => {
-    logout();
-    navigate('/');
+  const handleSignOut = async () => {
+    await logout();
+    navigate('/login');
   };
 
   return (

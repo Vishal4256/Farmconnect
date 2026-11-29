@@ -68,15 +68,14 @@ Consumers track their harvest delivery through an animated 5-step stepper:
 
 ---
 
-## 👥 Demo Accounts (1-Click Instant Login)
+## 🔐 Authentication & Provisioning
 
-Use the **"1-Click Demo"** button on the top navbar or these credentials:
-
-| Role | Email | Password | Access |
-| :--- | :--- | :--- | :--- |
-| **Farmer (Producer)** | `ramesh@farmconnect.org` | `farmer123` | Farmer Dashboard, Product Management, Order Dispatch |
-| **Consumer (Buyer)** | `priya@gmail.com` | `consumer123` | Marketplace, Cart, Live Order Tracking, Wishlist |
-| **Administrator** | `admin@farmconnect.org` | `admin123` | Verification Queue, User Moderation, GMV Analytics |
+- **Manual Registration & Login**: Users register independently as a **Farmer** or **Consumer** via `/register` and sign in with their email and password via `/login`.
+- **Admin Provisioning**: Public admin registration is disabled. Provision an administrator account securely from the backend CLI:
+  ```powershell
+  cd backend
+  python manage.py create_admin --email admin@example.com --name "Platform Admin"
+  ```
 
 ---
 

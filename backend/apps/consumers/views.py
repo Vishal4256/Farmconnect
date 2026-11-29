@@ -3,10 +3,11 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework import status
 from apps.database.mongo import get_db, serialize_doc, serialize_docs, to_object_id
-from apps.utils.auth_decorators import jwt_required
+from apps.utils.auth_decorators import jwt_required, role_required
 
 @api_view(['GET'])
 @jwt_required
+@role_required(['consumer'])
 def consumer_dashboard_view(request):
     db = get_db()
     user_id = request.user['_id']
@@ -21,6 +22,9 @@ def consumer_dashboard_view(request):
     
     # Wishlist count
     wishlist_count = db.wishlists.count_documents({'user_id': user_id})
+
+    safe_user = serialize_doc(request.user)
+    safe_user.pop('password_hash', None)
     
     return Response({
         'stats': {
@@ -32,11 +36,12 @@ def consumer_dashboard_view(request):
         },
         'active_orders': serialize_docs(active_orders),
         'recent_orders': serialize_docs(orders[:5]),
-        'user_profile': serialize_doc(request.user)
+        'user_profile': safe_user
     })
 
 @api_view(['GET', 'POST', 'DELETE'])
 @jwt_required
+@role_required(['consumer'])
 def wishlist_view(request, pk=None):
     db = get_db()
     user_id = request.user['_id']

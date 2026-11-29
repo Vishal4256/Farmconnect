@@ -99,6 +99,10 @@ def init_indexes():
         db.reviews.create_index([("product_id", ASCENDING)])
         db.reviews.create_index([("farmer_id", ASCENDING)])
 
+        # revoked_tokens (JWT revocation / logout blacklist)
+        db.revoked_tokens.create_index([("jti", ASCENDING)], unique=True)
+        db.revoked_tokens.create_index([("expires_at", ASCENDING)], expireAfterSeconds=0)
+
         print(f"MongoDB indexes successfully verified on database: '{MONGODB_DB_NAME}'")
     except Exception as e:
         print(f"Warning during index initialization: {e}")

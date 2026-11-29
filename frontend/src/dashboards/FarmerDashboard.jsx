@@ -81,6 +81,13 @@ export default function FarmerDashboard() {
   const initialTab = searchParams.get('tab') || 'overview';
 
   const [activeTab, setActiveTab] = useState(initialTab);
+
+  useEffect(() => {
+    const tabParam = searchParams.get('tab');
+    if (tabParam) {
+      setActiveTab(tabParam);
+    }
+  }, [searchParams]);
   const [dashboardData, setDashboardData] = useState(null);
   const [analyticsData, setAnalyticsData] = useState(null);
   const [products, setProducts] = useState([]);

@@ -6,7 +6,7 @@ from apps.utils.auth_decorators import jwt_required, role_required
 
 @api_view(['GET'])
 @jwt_required
-@role_required(['farmer', 'admin'])
+@role_required(['farmer'])
 def farmer_dashboard_view(request):
     db = get_db()
     farmer_id = request.user['_id']
@@ -87,7 +87,7 @@ def farmer_dashboard_view(request):
 
 @api_view(['GET'])
 @jwt_required
-@role_required(['farmer', 'admin'])
+@role_required(['farmer'])
 def farmer_analytics_view(request):
     db = get_db()
     farmer_id = request.user['_id']
@@ -120,7 +120,7 @@ def farmer_analytics_view(request):
 
 @api_view(['GET'])
 @jwt_required
-@role_required(['farmer', 'admin'])
+@role_required(['farmer'])
 def farmer_orders_view(request):
     db = get_db()
     farmer_id = request.user['_id']
@@ -129,7 +129,7 @@ def farmer_orders_view(request):
 
 @api_view(['GET'])
 @jwt_required
-@role_required(['farmer', 'admin'])
+@role_required(['farmer'])
 def farmer_products_view(request):
     db = get_db()
     farmer_id = request.user['_id']

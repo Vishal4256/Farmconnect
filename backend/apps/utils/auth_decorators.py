@@ -11,21 +11,32 @@ def jwt_required(f):
         if not auth_header or not auth_header.startswith('Bearer '):
             return Response({'error': 'Authentication token missing or invalid'}, status=status.HTTP_401_UNAUTHORIZED)
         
-        token = auth_header.split(' ')[1]
+        token = auth_header.split(' ', 1)[1].strip()
         payload = decode_token(token)
         
         if 'error' in payload:
             return Response({'error': payload['error']}, status=status.HTTP_401_UNAUTHORIZED)
         
-        user_id = payload.get('user_id')
+        if payload.get('token_type') != 'access':
+            return Response({'error': 'Invalid token type. Access token required.'}, status=status.HTTP_401_UNAUTHORIZED)
+        
         db = get_db()
+        jti = payload.get('jti')
+        if jti and db.revoked_tokens.find_one({'jti': jti}):
+            return Response({'error': 'Session has been logged out or revoked.'}, status=status.HTTP_401_UNAUTHORIZED)
+        
+        user_id = payload.get('user_id')
         user = db.users.find_one({'_id': to_object_id(user_id)})
         
         if not user:
             return Response({'error': 'User associated with token not found'}, status=status.HTTP_401_UNAUTHORIZED)
         
+        if user.get('status') == 'suspended':
+            return Response({'error': 'This account has been suspended by administration.'}, status=status.HTTP_403_FORBIDDEN)
+        
         request.user = user
         request.user_id = str(user['_id'])
+        request.jwt_payload = payload
         return f(request, *args, **kwargs)
     return decorated_function
 

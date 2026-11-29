@@ -6,13 +6,14 @@ import {
   Mail,
   User,
   Phone,
+  MapPin,
   ArrowRight,
   ShieldCheck,
   ShoppingBag,
   Eye,
   EyeOff,
 } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, getDashboardPathByRole } from '../context/AuthContext';
 import { Button, Card, Input, Select } from '../components/ui';
 
 export default function RegisterPage() {
@@ -24,16 +25,24 @@ export default function RegisterPage() {
   const [role, setRole] = useState(defaultRole);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [phone, setPhone] = useState('');
-  const [city, setCity] = useState('Pune');
-  const [state, setState] = useState('Maharashtra');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  // Consumer optional delivery address
+  const [street, setStreet] = useState('');
+  const [city, setCity] = useState('');
+  const [state, setState] = useState('');
+  const [pincode, setPincode] = useState('');
 
   // Farmer specific
   const [farmName, setFarmName] = useState('');
-  const [farmSize, setFarmSize] = useState('8.5');
+  const [farmLocation, setFarmLocation] = useState('');
+  const [farmSize, setFarmSize] = useState('5');
   const [farmingType, setFarmingType] = useState('Organic Certified');
+  const [certificationNo, setCertificationNo] = useState('');
 
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
@@ -47,18 +56,34 @@ export default function RegisterPage() {
     if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       nextErrors.email = 'Please enter a valid email address.';
     }
+    const phoneDigits = phone.replace(/\D/g, '');
+    if (!phone.trim() || phoneDigits.length < 7) {
+      nextErrors.phone = 'Please provide a valid phone number (at least 7 digits).';
+    }
     if (!password || password.length < 6) {
       nextErrors.password = 'Password must be at least 6 characters.';
     }
-    if (!phone.trim()) {
-      nextErrors.phone = 'Please provide a contact phone number.';
+    if (!confirmPassword) {
+      nextErrors.confirmPassword = 'Please confirm your password.';
+    } else if (password !== confirmPassword) {
+      nextErrors.confirmPassword = 'Passwords do not match.';
     }
-    if (!city.trim()) {
-      nextErrors.city = 'City is required.';
+
+    if (role === 'farmer') {
+      if (!farmName.trim()) {
+        nextErrors.farmName = 'Farm name is required.';
+      }
+      if (!farmLocation.trim()) {
+        nextErrors.farmLocation = 'Farm location (city, state) is required.';
+      }
+      if (!farmSize || Number(farmSize) <= 0) {
+        nextErrors.farmSize = 'Farm size must be greater than 0 acres.';
+      }
+      if (!farmingType.trim()) {
+        nextErrors.farmingType = 'Farming method is required.';
+      }
     }
-    if (!state.trim()) {
-      nextErrors.state = 'State is required.';
-    }
+
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   };
@@ -71,28 +96,29 @@ export default function RegisterPage() {
     setLoading(true);
     const payload = {
       name: name.trim(),
-      email: email.trim(),
+      email: email.trim().toLowerCase(),
       password,
+      confirm_password: confirmPassword,
       role,
       phone: phone.trim(),
+      street: street.trim(),
       city: city.trim(),
       state: state.trim(),
-      location: `${city.trim()}, ${state.trim()}`,
-      street: 'Main Road',
-      pincode: '411001',
+      pincode: pincode.trim(),
       ...(role === 'farmer' && {
-        farm_name: farmName.trim() || `${name.trim()}'s Agro Farm`,
+        farm_name: farmName.trim(),
+        farm_location: farmLocation.trim(),
+        location: farmLocation.trim(),
         farm_size_acres: parseFloat(farmSize) || 5.0,
         farming_type: farmingType,
-        is_verified: true,
+        certification_no: certificationNo.trim(),
       }),
     };
 
     const res = await register(payload);
     setLoading(false);
     if (res.success) {
-      if (role === 'farmer') navigate('/farmer/dashboard');
-      else navigate('/marketplace');
+      navigate(getDashboardPathByRole(res.user.role), { replace: true });
     } else {
       setSubmitError(res.error || 'Registration failed. Please check your details.');
     }
@@ -111,15 +137,18 @@ export default function RegisterPage() {
               Create Your FarmConnect Account
             </h1>
             <p className="text-xs text-[#64748B]">
-              Select your role to start buying or selling farm produce directly
+              Register as a Farmer or Consumer to get started
             </p>
           </div>
 
-          {/* Role Selection */}
+          {/* Role Selection (Farmer & Consumer only) */}
           <div className="grid grid-cols-2 gap-2.5 p-1 bg-[#F4F7F5] rounded-xl border border-[#E5E7EB]">
             <button
               type="button"
-              onClick={() => setRole('consumer')}
+              onClick={() => {
+                setRole('consumer');
+                setErrors({});
+              }}
               className={`py-2.5 px-3 rounded-[10px] text-xs font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer ${
                 role === 'consumer'
                   ? 'bg-white text-[#176B45] shadow-xs border border-[#E5E7EB]'
@@ -131,7 +160,10 @@ export default function RegisterPage() {
             </button>
             <button
               type="button"
-              onClick={() => setRole('farmer')}
+              onClick={() => {
+                setRole('farmer');
+                setErrors({});
+              }}
               className={`py-2.5 px-3 rounded-[10px] text-xs font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer ${
                 role === 'farmer'
                   ? 'bg-[#176B45] text-white shadow-xs'
@@ -156,7 +188,7 @@ export default function RegisterPage() {
                 label="Full Name"
                 type="text"
                 icon={User}
-                placeholder="e.g. Ramesh Patil"
+                placeholder="e.g. Aarav Kulkarni"
                 value={name}
                 error={errors.name}
                 onChange={(e) => setName(e.target.value)}
@@ -182,67 +214,115 @@ export default function RegisterPage() {
               onChange={(e) => setEmail(e.target.value)}
             />
 
-            <Input
-              label="Create Password"
-              type={showPassword ? 'text' : 'password'}
-              icon={Lock}
-              placeholder="At least 6 characters"
-              value={password}
-              error={errors.password}
-              onChange={(e) => setPassword(e.target.value)}
-              rightElement={
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="text-[#94A3B8] hover:text-[#1F2937] p-1 cursor-pointer"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              }
-            />
-
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Input
-                label="City / District"
-                value={city}
-                error={errors.city}
-                onChange={(e) => setCity(e.target.value)}
+                label="Password"
+                type={showPassword ? 'text' : 'password'}
+                icon={Lock}
+                placeholder="At least 6 characters"
+                value={password}
+                error={errors.password}
+                onChange={(e) => setPassword(e.target.value)}
+                rightElement={
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="text-[#94A3B8] hover:text-[#1F2937] p-1 cursor-pointer"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                }
               />
+
               <Input
-                label="State"
-                value={state}
-                error={errors.state}
-                onChange={(e) => setState(e.target.value)}
+                label="Confirm Password"
+                type={showConfirmPassword ? 'text' : 'password'}
+                icon={Lock}
+                placeholder="Re-enter password"
+                value={confirmPassword}
+                error={errors.confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                rightElement={
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    className="text-[#94A3B8] hover:text-[#1F2937] p-1 cursor-pointer"
+                    aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                }
               />
             </div>
+
+            {/* Consumer Optional Delivery Address */}
+            {role === 'consumer' && (
+              <div className="p-4 rounded-xl bg-[#F8FAF9] border border-[#E5E7EB] space-y-3">
+                <div className="text-xs font-semibold text-[#1F2937] flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-[#176B45]" />
+                  <span>Delivery Address (Optional)</span>
+                </div>
+                <Input
+                  label="Street / Locality"
+                  placeholder="Flat / Street (can be added later at checkout)"
+                  value={street}
+                  onChange={(e) => setStreet(e.target.value)}
+                />
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <Input
+                    label="City"
+                    placeholder="City"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                  />
+                  <Input
+                    label="State"
+                    placeholder="State"
+                    value={state}
+                    onChange={(e) => setState(e.target.value)}
+                  />
+                  <Input
+                    label="Pincode"
+                    placeholder="Pincode"
+                    value={pincode}
+                    onChange={(e) => setPincode(e.target.value)}
+                  />
+                </div>
+              </div>
+            )}
 
             {/* Farmer Specific Section */}
             {role === 'farmer' && (
               <div className="p-4 rounded-xl bg-[#F8FAF9] border border-[#E5E7EB] space-y-3.5">
                 <div className="text-xs font-bold text-[#176B45] flex items-center gap-1.5">
                   <ShieldCheck className="w-4 h-4" />
-                  <span>Farm &amp; Verification Details</span>
+                  <span>Farm &amp; Cultivation Details</span>
                 </div>
-
-                <Input
-                  label="Farm / Estate Name"
-                  placeholder="e.g. Sahyadri Organic Orchards"
-                  value={farmName}
-                  onChange={(e) => setFarmName(e.target.value)}
-                />
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <Input
-                    label="Farm Size (Acres)"
-                    type="number"
-                    step="0.5"
-                    value={farmSize}
-                    onChange={(e) => setFarmSize(e.target.value)}
+                    label="Farm Name"
+                    placeholder="e.g. Sahyadri Organic Orchards"
+                    value={farmName}
+                    error={errors.farmName}
+                    onChange={(e) => setFarmName(e.target.value)}
                   />
+                  <Input
+                    label="Farm Location"
+                    icon={MapPin}
+                    placeholder="e.g. Nashik, Maharashtra"
+                    value={farmLocation}
+                    error={errors.farmLocation}
+                    onChange={(e) => setFarmLocation(e.target.value)}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <Select
                     label="Farming Method"
                     value={farmingType}
+                    error={errors.farmingType}
                     onChange={(e) => setFarmingType(e.target.value)}
                   >
                     <option value="Organic Certified">Organic Certified</option>
@@ -250,7 +330,23 @@ export default function RegisterPage() {
                     <option value="Permaculture">Permaculture</option>
                     <option value="Traditional GAP">Traditional GAP</option>
                   </Select>
+                  <Input
+                    label="Farm Size (Acres)"
+                    type="number"
+                    step="0.5"
+                    min="0.5"
+                    value={farmSize}
+                    error={errors.farmSize}
+                    onChange={(e) => setFarmSize(e.target.value)}
+                  />
                 </div>
+
+                <Input
+                  label="Certification / Registration Number (Optional)"
+                  placeholder="e.g. NPOP-IN-2026-1042"
+                  value={certificationNo}
+                  onChange={(e) => setCertificationNo(e.target.value)}
+                />
               </div>
             )}
 
@@ -258,7 +354,7 @@ export default function RegisterPage() {
               <span>
                 {loading
                   ? 'Creating Account...'
-                  : `Register as ${role === 'farmer' ? 'Farmer Producer' : 'Direct Consumer'}`}
+                  : `Create ${role === 'farmer' ? 'Farmer' : 'Consumer'} Account`}
               </span>
               <ArrowRight className="w-4 h-4" />
             </Button>

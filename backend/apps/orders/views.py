@@ -4,12 +4,13 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework import status
 from apps.database.mongo import get_db, serialize_doc, serialize_docs, to_object_id
-from apps.utils.auth_decorators import jwt_required
+from apps.utils.auth_decorators import jwt_required, role_required
 
 # --- CART ENDPOINTS ---
 
 @api_view(['GET', 'POST', 'DELETE'])
 @jwt_required
+@role_required(['consumer'])
 def cart_views(request):
     db = get_db()
     user_id = request.user['_id']
@@ -106,6 +107,7 @@ def cart_views(request):
 
 @api_view(['PUT', 'DELETE'])
 @jwt_required
+@role_required(['consumer'])
 def cart_item_detail_view(request, pk):
     db = get_db()
     obj_id = to_object_id(pk)
@@ -159,6 +161,11 @@ def orders_list_create_view(request):
         return Response(serialize_docs(orders))
         
     elif request.method == 'POST':
+        if role != 'consumer':
+            return Response(
+                {'error': 'Only consumer accounts can place orders.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         data = request.data
         items_payload = data.get('items', [])
         

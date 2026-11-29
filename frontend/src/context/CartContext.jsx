@@ -60,7 +60,7 @@ export const CartProvider = ({ children }) => {
       return false;
     }
     if (role !== 'consumer') {
-      toast.error('Please switch to a consumer account to purchase products.');
+      toast.error('Only consumer accounts can add items to the cart. Please sign in with a consumer account.');
       return false;
     }
     try {
