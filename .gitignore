@@ -1,0 +1,27 @@
+# Environment variables
+.env
+.env.local
+.env.*.local
+backend/.env
+
+# Dependencies
+node_modules/
+backend/env/
+backend/venv/
+
+# Production build outputs
+frontend/dist/
+frontend/dist-ssr/
+*.local
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Logs & temp
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.log
+.DS_Store
+Thumbs.db
