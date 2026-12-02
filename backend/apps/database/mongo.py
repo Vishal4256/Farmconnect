@@ -14,7 +14,12 @@ else:
     load_dotenv()
 
 # Read MongoDB configuration from environment variables
-MONGODB_URI = os.getenv("MONGODB_URI") or os.getenv("MONGO_URI", "mongodb://127.0.0.1:27017/")
+_IS_RENDER = os.getenv("RENDER", "").strip().lower() == "true"
+_IS_DEBUG = os.getenv("DEBUG", "False").strip().lower() in ("true", "1", "yes", "on")
+
+MONGODB_URI = os.getenv("MONGODB_URI") or os.getenv("MONGO_URI")
+if not MONGODB_URI and _IS_DEBUG and not _IS_RENDER:
+    MONGODB_URI = "mongodb://127.0.0.1:27017/"
 MONGODB_DB_NAME = os.getenv("MONGODB_DB_NAME") or os.getenv("DB_NAME", "farmconnect_db")
 
 _client = None
@@ -24,7 +29,18 @@ def get_db():
     """Returns the singleton MongoDB database instance configured via MONGODB_URI and MONGODB_DB_NAME."""
     global _client, _db
     if _db is None:
-        _client = MongoClient(MONGODB_URI, serverSelectionTimeoutMS=5000)
+        uri = os.getenv("MONGODB_URI") or os.getenv("MONGO_URI") or MONGODB_URI
+        if not uri:
+            raise RuntimeError(
+                "MONGODB_URI environment variable is not set. "
+                "Localhost MongoDB fallback is disabled in production."
+            )
+        if _IS_RENDER and ("127.0.0.1" in uri or "localhost" in uri):
+            raise RuntimeError(
+                "MONGODB_URI must point to a remote MongoDB cluster (e.g., MongoDB Atlas) "
+                "when running on Render; localhost is not allowed in production."
+            )
+        _client = MongoClient(uri, serverSelectionTimeoutMS=5000)
         _db = _client[MONGODB_DB_NAME]
     return _db
 
