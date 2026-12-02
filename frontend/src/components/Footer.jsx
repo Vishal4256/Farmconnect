@@ -12,10 +12,12 @@ import {
   Scale,
   Globe,
   Share2,
+  ArrowUp,
 } from 'lucide-react';
 import { homepageAPI } from '../services/api';
 import Modal from './ui/Modal';
 import Button from './ui/Button';
+import BrandLogo, { SHELL_CSS } from './BrandLogo';
 import toast from 'react-hot-toast';
 
 export default function Footer({ onOpenCalculator }) {
@@ -42,7 +44,7 @@ export default function Footer({ onOpenCalculator }) {
       setSubscribing(true);
       const res = await homepageAPI.subscribeNewsletter(email);
       if (res.data?.already_subscribed) {
-        toast(res.data.message, { icon: 'ℹ️' });
+        toast(res.data.message);
       } else {
         toast.success(res.data?.message || 'Thank you for subscribing to harvest updates!');
         setNewsletterEmail('');
@@ -152,62 +154,71 @@ export default function Footer({ onOpenCalculator }) {
     },
   };
 
+  const linkClass = 'text-sm text-white/70 hover:text-white transition-colors cursor-pointer text-left';
+  const headingClass = 'fc-display text-base text-white mb-4';
+  const iconBtn =
+    'w-10 h-10 inline-flex items-center justify-center rounded-full border border-white/20 text-white/70 hover:bg-white hover:text-[#0E3F2B] hover:border-white transition-colors cursor-pointer';
+
   return (
-    <footer className="bg-[#F8FAF9] text-[#1F2937] border-t border-[#E5E7EB]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-12">
-        {/* Newsletter Banner */}
-        <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#E5E7EB] flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="max-w-lg space-y-1.5">
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#176B45]">
-              <Mail className="w-3.5 h-3.5" />
+    <footer className="fc-shell bg-[#0E3F2B] text-white">
+      <style>{SHELL_CSS}</style>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 sm:pt-20 pb-8">
+        {/* Newsletter */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-end pb-14 sm:pb-16 border-b border-white/15">
+          <div className="lg:col-span-7 space-y-4">
+            <div className="inline-flex items-center gap-2 text-sm font-semibold text-[#9FE3BD]">
+              <Mail className="w-4 h-4" />
               Seasonal Harvest Dispatch
             </div>
-            <h4 className="text-lg font-bold text-[#1F2937] font-['Plus_Jakarta_Sans']">
+            <h4 className="fc-display text-4xl sm:text-5xl leading-[1.02]">
               Subscribe to weekly harvest updates
             </h4>
-            <p className="text-xs sm:text-sm text-[#64748B]">
+            <p className="text-base text-white/65 max-w-lg leading-relaxed">
               Get notified when seasonal crops—strawberries, mangoes, heirloom greens—are freshly picked by local farmers.
             </p>
           </div>
 
-          <form onSubmit={handleNewsletterSubmit} className="w-full lg:w-auto flex flex-col sm:flex-row gap-2.5">
-            <input
-              type="email"
-              placeholder="Enter your email address..."
-              value={newsletterEmail}
-              onChange={(e) => setNewsletterEmail(e.target.value)}
-              className="px-3.5 py-2.5 rounded-[10px] bg-white border border-[#E5E7EB] text-sm text-[#1F2937] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#176B45] focus:ring-2 focus:ring-[#176B45]/15 min-w-[260px]"
-            />
-            <Button type="submit" loading={subscribing} size="md" className="shrink-0">
-              <Send className="w-3.5 h-3.5" />
-              <span>{subscribing ? 'Subscribing...' : 'Subscribe'}</span>
-            </Button>
+          <form onSubmit={handleNewsletterSubmit} className="lg:col-span-5" noValidate>
+            <label htmlFor="footer-newsletter" className="sr-only">
+              Email address
+            </label>
+            <div className="flex items-center gap-2 rounded-full bg-white/10 border border-white/20 p-1.5 pl-5 focus-within:border-[#7FE0B0] focus-within:bg-white/15 transition-colors">
+              <input
+                id="footer-newsletter"
+                type="email"
+                placeholder="Enter your email address..."
+                value={newsletterEmail}
+                onChange={(e) => setNewsletterEmail(e.target.value)}
+                className="flex-1 min-w-0 bg-transparent text-sm text-white placeholder:text-white/50 focus:outline-none py-2"
+              />
+              <button
+                type="submit"
+                disabled={subscribing}
+                className="shrink-0 inline-flex items-center gap-2 rounded-full bg-[#2FBF7F] hover:bg-[#46D391] disabled:opacity-70 disabled:cursor-not-allowed text-[#06281B] text-sm font-semibold px-5 py-2.5 transition-colors cursor-pointer"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>{subscribing ? 'Subscribing...' : 'Subscribe'}</span>
+              </button>
+            </div>
           </form>
         </div>
 
-        {/* Main Footer Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 pb-10 border-b border-[#E5E7EB]">
-          {/* Brand Column */}
-          <div className="lg:col-span-2 space-y-4">
-            <Link to="/" className="inline-flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-[10px] bg-[#176B45] flex items-center justify-center text-white">
-                <Sprout className="w-5 h-5" />
-              </div>
-              <span className="font-bold text-xl tracking-tight text-[#1F2937] font-['Plus_Jakarta_Sans']">
-                Farm<span className="text-[#176B45]">Connect</span>
-              </span>
-            </Link>
-            <p className="text-xs sm:text-sm text-[#64748B] leading-relaxed max-w-sm">
+        {/* Brand + links */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 py-14 sm:py-16">
+          <div className="lg:col-span-5 space-y-6">
+            <BrandLogo tone="dark" />
+            <p className="text-sm sm:text-base text-white/65 leading-relaxed max-w-sm">
               Direct farmer-to-consumer agricultural commerce. Farmers earn fair value without middlemen while households receive fresh, traceable harvests.
             </p>
-            <div className="flex flex-wrap items-center gap-2 pt-1">
+            <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => setActiveModal(modalContents.contact)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#64748B] hover:text-[#176B45] bg-white px-3 py-1.5 rounded-lg border border-[#E5E7EB] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 text-sm text-white/80 hover:text-white hover:bg-white/10 px-3.5 py-2 rounded-full border border-white/20 transition-colors cursor-pointer"
               >
-                <MapPin className="w-3.5 h-3.5 text-[#176B45]" />
-                <span>Mumbai & Nashik Agro Hub</span>
+                <MapPin className="w-4 h-4 text-[#7FE0B0]" />
+                <span>Mumbai &amp; Nashik Agro Hub</span>
               </button>
               <a
                 href="#price-transparency"
@@ -217,139 +228,120 @@ export default function Footer({ onOpenCalculator }) {
                     onOpenCalculator();
                   }
                 }}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#64748B] hover:text-[#176B45] bg-white px-3 py-1.5 rounded-lg border border-[#E5E7EB] transition-colors"
+                className="inline-flex items-center gap-2 text-sm text-white/80 hover:text-white hover:bg-white/10 px-3.5 py-2 rounded-full border border-white/20 transition-colors"
               >
-                <Scale className="w-3.5 h-3.5 text-[#176B45]" />
+                <Scale className="w-4 h-4 text-[#7FE0B0]" />
                 <span>Margin Calculator</span>
               </a>
             </div>
           </div>
 
-          {/* Platform */}
-          <div>
-            <h5 className="text-xs font-semibold uppercase tracking-wider text-[#1F2937] mb-3.5">
-              Platform
-            </h5>
-            <ul className="space-y-2.5 text-xs text-[#64748B]">
-              <li>
-                <button
-                  type="button"
-                  onClick={() => setActiveModal(modalContents.about)}
-                  className="hover:text-[#176B45] transition-colors cursor-pointer"
-                >
-                  About FarmConnect
-                </button>
-              </li>
-              <li>
-                <a href="/#how-it-works" className="hover:text-[#176B45] transition-colors">
-                  How It Works
-                </a>
-              </li>
-              <li>
-                <Link to="/marketplace" className="hover:text-[#176B45] transition-colors">
-                  Marketplace Directory
-                </Link>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => setActiveModal(modalContents.contact)}
-                  className="hover:text-[#176B45] transition-colors cursor-pointer"
-                >
-                  Contact Support
-                </button>
-              </li>
-            </ul>
-          </div>
+          <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-10">
+            {/* Platform */}
+            <div>
+              <h5 className={headingClass}>Platform</h5>
+              <ul className="space-y-3">
+                <li>
+                  <button type="button" onClick={() => setActiveModal(modalContents.about)} className={linkClass}>
+                    About FarmConnect
+                  </button>
+                </li>
+                <li>
+                  <a href="/#how-it-works" className={linkClass}>
+                    How It Works
+                  </a>
+                </li>
+                <li>
+                  <Link to="/marketplace" className={linkClass}>
+                    Marketplace Directory
+                  </Link>
+                </li>
+                <li>
+                  <button type="button" onClick={() => setActiveModal(modalContents.contact)} className={linkClass}>
+                    Contact Support
+                  </button>
+                </li>
+              </ul>
+            </div>
 
-          {/* For Farmers */}
-          <div>
-            <h5 className="text-xs font-semibold uppercase tracking-wider text-[#1F2937] mb-3.5">
-              For Farmers
-            </h5>
-            <ul className="space-y-2.5 text-xs text-[#64748B]">
-              <li>
-                <Link to="/register?role=farmer" className="hover:text-[#176B45] font-semibold text-[#176B45] transition-colors">
-                  Become a Verified Seller
-                </Link>
-              </li>
-              <li>
-                <Link to="/farmer/dashboard" className="hover:text-[#176B45] transition-colors">
-                  Farmer Dashboard
-                </Link>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => setActiveModal(modalContents.guidelines)}
-                  className="text-left hover:text-[#176B45] transition-colors cursor-pointer"
-                >
-                  Quality Guidelines
-                </button>
-              </li>
-            </ul>
-          </div>
+            {/* For Farmers */}
+            <div>
+              <h5 className={headingClass}>For Farmers</h5>
+              <ul className="space-y-3">
+                <li>
+                  <Link
+                    to="/register?role=farmer"
+                    className="text-sm font-semibold text-[#7FE0B0] hover:text-white transition-colors"
+                  >
+                    Become a Verified Seller
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/farmer/dashboard" className={linkClass}>
+                    Farmer Dashboard
+                  </Link>
+                </li>
+                <li>
+                  <button type="button" onClick={() => setActiveModal(modalContents.guidelines)} className={linkClass}>
+                    Quality Guidelines
+                  </button>
+                </li>
+              </ul>
+            </div>
 
-          {/* Buyers & Policies */}
-          <div>
-            <h5 className="text-xs font-semibold uppercase tracking-wider text-[#1F2937] mb-3.5">
-              Buyers & Policies
-            </h5>
-            <ul className="space-y-2.5 text-xs text-[#64748B]">
-              <li>
-                <Link to="/consumer/dashboard?tab=tracking" className="hover:text-[#176B45] transition-colors">
-                  Order Tracking
-                </Link>
-              </li>
-              <li>
-                <Link to="/cart" className="hover:text-[#176B45] transition-colors">
-                  Cart & Checkout
-                </Link>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => setActiveModal(modalContents.refund)}
-                  className="text-left hover:text-[#176B45] transition-colors cursor-pointer"
-                >
-                  Freshness & Refunds
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => setActiveModal(modalContents.privacy)}
-                  className="text-left hover:text-[#176B45] transition-colors cursor-pointer"
-                >
-                  Privacy Policy
-                </button>
-              </li>
-            </ul>
+            {/* Buyers & Policies */}
+            <div className="col-span-2 sm:col-span-1">
+              <h5 className={headingClass}>Buyers &amp; Policies</h5>
+              <ul className="space-y-3">
+                <li>
+                  <Link to="/consumer/dashboard?tab=tracking" className={linkClass}>
+                    Order Tracking
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/cart" className={linkClass}>
+                    Cart &amp; Checkout
+                  </Link>
+                </li>
+                <li>
+                  <button type="button" onClick={() => setActiveModal(modalContents.refund)} className={linkClass}>
+                    Freshness &amp; Refunds
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={() => setActiveModal(modalContents.privacy)} className={linkClass}>
+                    Privacy Policy
+                  </button>
+                </li>
+              </ul>
+            </div>
           </div>
         </div>
 
-        {/* Bottom Legal & Social Row */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#64748B]">
-          <p>© {new Date().getFullYear()} FarmConnect Marketplace. All rights reserved.</p>
+        {/* Bottom row */}
+        <div className="flex flex-col lg:flex-row items-center justify-between gap-6 pt-8 border-t border-white/15 text-sm text-white/60">
+          <p className="text-center lg:text-left">
+            © {new Date().getFullYear()} FarmConnect Marketplace. All rights reserved.
+          </p>
 
           <div className="flex items-center gap-4">
             <button
               type="button"
               onClick={() => setActiveModal(modalContents.privacy)}
-              className="hover:text-[#1F2937] transition-colors cursor-pointer"
+              className="hover:text-white transition-colors cursor-pointer"
             >
               Privacy
             </button>
-            <span className="text-[#E5E7EB]">•</span>
+            <span className="text-white/25" aria-hidden="true">•</span>
             <button
               type="button"
               onClick={() => setActiveModal(modalContents.terms)}
-              className="hover:text-[#1F2937] transition-colors cursor-pointer"
+              className="hover:text-white transition-colors cursor-pointer"
             >
               Terms
             </button>
-            <span className="text-[#E5E7EB]">•</span>
-            <Link to="/admin/dashboard" className="text-[#176B45] font-medium hover:underline">
+            <span className="text-white/25" aria-hidden="true">•</span>
+            <Link to="/admin/dashboard" className="text-[#7FE0B0] font-medium hover:underline">
               Admin Console
             </Link>
           </div>
@@ -362,17 +354,17 @@ export default function Footer({ onOpenCalculator }) {
                 setActiveModal(modalContents.about);
               }}
               aria-label="Website"
-              className="p-2 rounded-lg bg-white border border-[#E5E7EB] text-[#64748B] hover:text-[#176B45] transition-colors"
+              className={iconBtn}
             >
-              <Globe className="w-3.5 h-3.5" />
+              <Globe className="w-4 h-4" />
             </a>
             <button
               type="button"
               onClick={() => setActiveModal(modalContents.contact)}
               aria-label="Contact"
-              className="p-2 rounded-lg bg-white border border-[#E5E7EB] text-[#64748B] hover:text-[#176B45] transition-colors cursor-pointer"
+              className={iconBtn}
             >
-              <Mail className="w-3.5 h-3.5" />
+              <Mail className="w-4 h-4" />
             </button>
             <button
               type="button"
@@ -383,9 +375,17 @@ export default function Footer({ onOpenCalculator }) {
                 }
               }}
               aria-label="Share FarmConnect"
-              className="p-2 rounded-lg bg-white border border-[#E5E7EB] text-[#64748B] hover:text-[#176B45] transition-colors cursor-pointer"
+              className={iconBtn}
             >
-              <Share2 className="w-3.5 h-3.5" />
+              <Share2 className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              aria-label="Back to top"
+              className="ml-2 w-10 h-10 inline-flex items-center justify-center rounded-full bg-[#2FBF7F] text-[#06281B] hover:bg-[#46D391] transition-colors cursor-pointer"
+            >
+              <ArrowUp className="w-4 h-4" />
             </button>
           </div>
         </div>
